@@ -210,10 +210,16 @@ test('playing a context Spotify refuses keeps the player and says why', async ()
   assert.deepEqual(await handlers['player.transfer']({ deviceId: 'd1' }), refused)
 })
 
-test('a refused action with nothing playing is the state as it is', async () => {
+test('a refused action with nothing playing (an ad has no track) still says why', async () => {
   const idle = { status: 'stopped' }
   const spotify = { getState: async () => idle, command: async () => { throw new SpotifyError('restricted', 'Spotify refused: x') } }
-  assert.deepEqual(await createPanelHandlers(spotify)['player.command']({ cmd: 'next' }), idle)
+  assert.deepEqual(await createPanelHandlers(spotify)['player.command']({ cmd: 'next' }), { status: 'stopped', refused: 'Spotify refused: x' })
+})
+
+test('a refused action when the state read fails is that error state', async () => {
+  const lost = { status: 'no-device', message: 'No active device' }
+  const spotify = { getState: async () => lost, command: async () => { throw new SpotifyError('restricted', 'Spotify refused: x') } }
+  assert.deepEqual(await createPanelHandlers(spotify)['player.command']({ cmd: 'next' }), lost)
 })
 
 test('artwork from Spotify\'s other image hosts is allowed, and several are kept', async () => {

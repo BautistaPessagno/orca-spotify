@@ -142,7 +142,7 @@ export function createPanelHandlers(spotify, { fetchImpl = globalThis.fetch, aut
   // is fine: its state, with the reason in `refused`, so the panel keeps showing the player.
   const refusedState = async (error) => {
     const state = show(await spotify.getState())
-    return state.track ? { ...state, refused: error.message } : state
+    return state.message ? state : { ...state, refused: error.message }
   }
 
   // Runs an action that changes playback, then reads the state once it had time to show.

@@ -294,7 +294,17 @@ test('pausing what is already paused is done, not refused', async () => {
   assert.equal(await backend.command('pause'), true)
 })
 
-test('play refused while something else holds it is still refused', async () => {
+test('playing what already plays is done, not refused', async () => {
+  const { backend } = setup({ 'PUT /me/player/play': restricted, 'GET /me/player': reply(200, playback({ is_playing: true })) })
+  assert.equal(await backend.command('play'), true)
+})
+
+test('pause refused while playing is still refused', async () => {
+  const { backend } = setup({ 'PUT /me/player/pause': restricted, 'GET /me/player': reply(200, playback({ is_playing: true })) })
+  await assert.rejects(backend.command('pause'), { kind: 'restricted', message: /Restriction violated/ })
+})
+
+test('play refused while paused is still refused', async () => {
   const { backend } = setup({ 'PUT /me/player/play': restricted, 'GET /me/player': reply(200, playback({ is_playing: false })) })
   await assert.rejects(backend.command('play'), { kind: 'restricted', message: /Restriction violated/ })
 })
