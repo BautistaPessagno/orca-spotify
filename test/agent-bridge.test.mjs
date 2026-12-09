@@ -28,7 +28,12 @@ let opening = { opened: true, state: { status: 'stopped', track: null, backend: 
 const handlers = {
   'app.open': async () => (seen.push(['app.open']), opening),
   'player.state': async () => playing,
-  'player.command': async (input) => (seen.push(['player.command', input]), { ...playing, status: input.cmd === 'pause' ? 'paused' : 'playing' }),
+  'player.command': async (input) => {
+    seen.push(['player.command', input])
+    // Spotify refuses a skip during an ad: the player state comes back with the reason.
+    if (input.cmd === 'next') return { ...playing, refused: 'Spotify refused: Player command failed: Restriction violated' }
+    return { ...playing, status: input.cmd === 'pause' ? 'paused' : 'playing' }
+  },
   'library.search': async (input) => (seen.push(['library.search', input]), { tracks: { items: [{ title: 'Dreams', artist: 'Fleetwood Mac', uri: 'spotify:track:dreams' }], total: 1, offset: 0 } }),
   'player.queue': async () => {
     throw new SpotifyError('unsupported', 'This needs the Spotify Web API. Switch to it in the panel.')
@@ -175,6 +180,14 @@ test('cli: --json prints the raw answer', async () => {
 test('cli: a refusal exits 1 with the sentence; bad usage exits 2', async () => {
   await assert.rejects(cli('queue'), (error) => error.code === 1 && /needs the Spotify Web API/.test(error.stderr))
   await assert.rejects(cli('volume', '400'), (error) => error.code === 2)
+})
+
+test('cli: an action Spotify refused exits 1 with its reason', async () => {
+  await assert.rejects(cli('next'), (error) => error.code === 1 && /Restriction violated/.test(error.stderr))
+  await assert.rejects(cli('next', '--json'), (error) => {
+    const body = JSON.parse(error.stdout)
+    return error.code === 1 && body.error.code === 'refused' && /Restriction violated/.test(body.error.message)
+  })
 })
 
 test('cli: no bridge file exits 3 and says how to fix it', async () => {

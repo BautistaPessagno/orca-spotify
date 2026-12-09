@@ -2,7 +2,8 @@
 // `orca.plugin.request(name, input)`. worker.mjs registers each with `orca.panels.handle`.
 //
 //   player.state                              → state
-//   player.command      { cmd, value? }       → state after the command
+//   player.command      { cmd, value? }       → state after the command; `refused` holds why when
+//                                               Spotify refused that one action
 //   player.artwork      { url }               → { url, dataUrl } | { url, dataUrl: null }
 //   app.open                                  → { opened: true, state } | { opened: false, reason, message, link? }
 //   backend.info                              → { id, service, capabilities, available, connection }
@@ -137,9 +138,21 @@ export function createPanelHandlers(spotify, { fetchImpl = globalThis.fetch, aut
     return backend
   }
 
+  // Spotify refused one action (an ad can't be skipped, a context can't be shuffled) and the player
+  // is fine: its state, with the reason in `refused`, so the panel keeps showing the player.
+  const refusedState = async (error) => {
+    const state = show(await spotify.getState())
+    return state.track ? { ...state, refused: error.message } : state
+  }
+
   // Runs an action that changes playback, then reads the state once it had time to show.
   const thenState = async (action) => {
-    await action()
+    try {
+      await action()
+    } catch (error) {
+      if (error?.kind === 'restricted') return refusedState(error)
+      throw error
+    }
     await delay((await active()).settle.stepMs)
     return show(await spotify.getState())
   }
@@ -166,6 +179,7 @@ export function createPanelHandlers(spotify, { fetchImpl = globalThis.fetch, aut
         const before = shown?.track ? shown : undefined
         return show((await runAndSettle(spotify, cmd, value, { before })).state)
       } catch (error) {
+        if (error?.kind === 'restricted') return refusedState(error)
         return errorState(error)
       }
     },

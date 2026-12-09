@@ -86,8 +86,9 @@ export function createClient({ auth, fetchImpl = globalThis.fetch, now = Date.no
     if (response.status === 403 && /scope/i.test(detail ?? '')) throw new SpotifyError('scope', MESSAGES.needsScopes)
     if (response.status === 403) {
       // Spotify also answers 403 for actions the current playback forbids (skipping an ad,
-      // seeking a live stream). Those say so; everything else is Premium or the user list.
-      if (/restriction/i.test(detail ?? '')) throw new SpotifyError('error', `Spotify refused: ${detail}`)
+      // seeking a live stream, pausing what is already paused). Those say so and refuse only that
+      // one action; everything else is Premium or the user list.
+      if (/restriction/i.test(detail ?? '')) throw new SpotifyError('restricted', `Spotify refused: ${detail}`)
       throw new SpotifyError('forbidden', MESSAGES.premium)
     }
     // Spotify answers 404 for what it keeps from new apps, such as its own playlists.

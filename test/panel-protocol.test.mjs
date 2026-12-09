@@ -190,6 +190,32 @@ test('a command error becomes the state the panel explains', async () => {
   assert.deepEqual(state, { status: 'unauthenticated', message: 'connect' })
 })
 
+test('a refused action keeps the player and says why', async () => {
+  const spotify = { ...fakeSpotify(), command: async () => { throw new SpotifyError('restricted', 'Spotify refused: Restriction violated') } }
+  const reply = await createPanelHandlers(spotify)['player.command']({ cmd: 'next' })
+  assert.deepEqual(reply, { ...state, refused: 'Spotify refused: Restriction violated' })
+})
+
+test('playing a context Spotify refuses keeps the player and says why', async () => {
+  const spotify = {
+    ...fakeSpotify(),
+    capabilities: { search: true, devices: true },
+    settle: { stepMs: 0 },
+    playContext: async () => { throw new SpotifyError('restricted', 'Spotify refused: Restriction violated') },
+    transfer: async () => { throw new SpotifyError('restricted', 'Spotify refused: Restriction violated') }
+  }
+  const handlers = createPanelHandlers(spotify, { delay: async () => {} })
+  const refused = { ...state, refused: 'Spotify refused: Restriction violated' }
+  assert.deepEqual(await handlers['player.playContext']({ contextUri: 'spotify:album:a1' }), refused)
+  assert.deepEqual(await handlers['player.transfer']({ deviceId: 'd1' }), refused)
+})
+
+test('a refused action with nothing playing is the state as it is', async () => {
+  const idle = { status: 'stopped' }
+  const spotify = { getState: async () => idle, command: async () => { throw new SpotifyError('restricted', 'Spotify refused: x') } }
+  assert.deepEqual(await createPanelHandlers(spotify)['player.command']({ cmd: 'next' }), idle)
+})
+
 test('artwork from Spotify\'s other image hosts is allowed, and several are kept', async () => {
   const { fetchImpl, urls } = fakeFetch()
   const artwork = createPanelHandlers(fakeSpotify(), { fetchImpl })['player.artwork']

@@ -278,3 +278,28 @@ test('playUri plays a track alone and an album, playlist or artist as a context'
   assert.deepEqual(plays.map((r) => r.body), [{ uris: ['spotify:track:abc'] }, { context_uri: 'spotify:album:xyz' }])
   await assert.rejects(backend.command('playUri', 'spotify:user:me'), { kind: 'invalid' })
 })
+
+test('what the playback forbids is in the state, by Spotify\'s names', async () => {
+  const actions = { disallows: { skipping_prev: true, toggling_shuffle: true, seeking: false } }
+  const { backend } = setup({ 'GET /me/player': reply(200, playback({ actions })) })
+  assert.deepEqual((await backend.getState()).disallows, ['skipping_prev', 'toggling_shuffle'])
+  const { backend: plain } = setup({ 'GET /me/player': reply(200, playback()) })
+  assert.equal((await plain.getState()).disallows, undefined)
+})
+
+const restricted = reply(403, { error: { status: 403, message: 'Player command failed: Restriction violated', reason: 'UNKNOWN' } })
+
+test('pausing what is already paused is done, not refused', async () => {
+  const { backend } = setup({ 'PUT /me/player/pause': restricted, 'GET /me/player': reply(200, playback({ is_playing: false })) })
+  assert.equal(await backend.command('pause'), true)
+})
+
+test('play refused while something else holds it is still refused', async () => {
+  const { backend } = setup({ 'PUT /me/player/play': restricted, 'GET /me/player': reply(200, playback({ is_playing: false })) })
+  await assert.rejects(backend.command('play'), { kind: 'restricted', message: /Restriction violated/ })
+})
+
+test('a refused skip is refused', async () => {
+  const { backend } = setup({ 'POST /me/player/next': restricted, 'GET /me/player': reply(200, playback()) })
+  await assert.rejects(backend.command('next'), { kind: 'restricted' })
+})
