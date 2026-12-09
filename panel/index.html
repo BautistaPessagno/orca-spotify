@@ -181,6 +181,8 @@
         transition: background 120ms ease, transform 80ms ease, color 120ms ease;
       }
       .ctl:hover { background: var(--hover); }
+      .ctl:disabled { opacity: 0.35; cursor: default; background: transparent; transform: none; }
+      .slider:disabled { opacity: 0.5; cursor: default; }
       .ctl:active { transform: scale(0.92); }
       .ctl:focus-visible, .btn:focus-visible, .icon-btn:focus-visible, .row:focus-visible {
         outline: 2px solid var(--orca-ring, var(--fg));
@@ -221,6 +223,7 @@
       .icon-btn:disabled { opacity: 0.4; cursor: default; }
       .icon-btn svg { width: 16px; height: 16px; }
       .stale { font-size: 11px; color: var(--muted); text-align: center; }
+      .refused { font-size: 11px; color: var(--muted); text-align: center; }
 
       /* ---------- lists (queue, search, playlists, devices) ---------- */
       .pane { padding: 12px 12px 16px; display: grid; gap: 10px; }
@@ -450,6 +453,7 @@
         color: var(--fg);
       }
       .nav-btn svg { width: 24px; height: 24px; }
+      .nav-btn:disabled { opacity: 0.35; cursor: default; }
       .nav-btn:focus-visible, .device-link:focus-visible, .chip-btn:focus-visible, .bottom-nav button:focus-visible, .mini button:focus-visible {
         outline: 2px solid var(--fg);
         outline-offset: 2px;
@@ -880,6 +884,7 @@
         <button type="button" class="ctl" id="next" aria-label="Next"><svg><use href="#i-next" /></svg></button>
         <button type="button" class="ctl toggle" id="repeat" aria-label="Repeat" aria-pressed="false"><svg><use href="#i-repeat" id="repeat-icon" /></svg></button>
       </div>
+      <div class="refused" id="refused" role="status" hidden></div>
       <div class="volume" id="volume">
         <button type="button" class="icon-btn" id="mute" aria-label="Mute"><svg><use href="#i-vol" id="vol-icon" /></svg></button>
         <input type="range" class="slider" id="vol" min="0" max="100" step="1" aria-label="Volume" />
@@ -1359,6 +1364,12 @@
       }
 
       function render(next) {
+        // Spotify refused one action: say so under the controls and keep the player.
+        if (next.refused) {
+          showRefused(next.refused)
+          next = Object.assign({}, next)
+          delete next.refused
+        }
         // The backend changed (Settings, or a switch link): reload what it can do first.
         if (next.backend && info && next.backend !== info.id) {
           state = next
@@ -1433,8 +1444,32 @@
         if (document.activeElement !== $('vol')) renderVolume(next.volume)
         if (next.volume > 0) lastVolume = next.volume
         $('stale').hidden = !next.stale
+        renderAllowed(next)
         renderProgress()
         loadArtwork(next.track.artworkUrl)
+      }
+
+      // What the playback forbids right now (an ad can't be skipped, a context can't be shuffled):
+      // those controls are off, so a click doesn't send what Spotify would refuse.
+      function renderAllowed(next) {
+        var no = {}
+        ;(next.disallows || []).forEach(function (key) { no[key] = true })
+        var playing = next.status === 'playing'
+        $('play').disabled = Boolean(playing ? no.pausing : no.resuming)
+        $('mini-play').disabled = $('play').disabled
+        $('prev').disabled = Boolean(no.skipping_prev)
+        $('next').disabled = Boolean(no.skipping_next)
+        $('shuffle').disabled = Boolean(no.toggling_shuffle)
+        $('repeat').disabled = Boolean(no.toggling_repeat_context && no.toggling_repeat_track)
+        $('seek').disabled = Boolean(no.seeking)
+      }
+
+      var refusedTimer = null
+      function showRefused(text) {
+        clearTimeout(refusedTimer)
+        $('refused').textContent = text
+        $('refused').hidden = false
+        refusedTimer = setTimeout(function () { $('refused').hidden = true }, 6000)
       }
 
       // The app is closed, or Spotify has no active device. Open <app> is the main button and Try

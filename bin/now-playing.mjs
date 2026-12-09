@@ -104,6 +104,11 @@ async function command(cmd, value) {
     error.code = state.status
     throw error
   }
+  if (state?.refused) {
+    const error = new Error(state.refused)
+    error.code = 'refused'
+    throw error
+  }
   return state
 }
 

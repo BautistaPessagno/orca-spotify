@@ -161,7 +161,8 @@ export function createAgentBridge({
       if (error instanceof BridgeError) return send(res, STATUS_BY_CODE[error.code] ?? 400, { ok: false, error: { code: error.code, message: error.message } })
       // A handler's own error: the same kinds and sentences the panel shows.
       const reason = classifyError(error)
-      const code = reason.kind === 'invalid' ? 'invalid' : reason.kind
+      // Spotify refused one action: the same code the CLI gives a refused player command.
+      const code = reason.kind === 'restricted' ? 'refused' : reason.kind
       const status = code === 'invalid' ? 400 : code === 'rate-limited' ? 429 : 409
       const body = { ok: false, error: { code, message: reason.message } }
       if (reason.retryAfterMs !== undefined) body.error.retryAfterMs = reason.retryAfterMs

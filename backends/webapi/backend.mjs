@@ -18,6 +18,12 @@ const PLAIN = {
   previous: ['POST', '/me/player/previous']
 }
 
+// Whether the player already is where play or pause would put it.
+const ALREADY = {
+  play: (raw) => Boolean(raw?.item && raw.is_playing),
+  pause: (raw) => Boolean(raw?.item && !raw.is_playing)
+}
+
 function invalid(message) {
   return new SpotifyError('invalid', message)
 }
@@ -34,6 +40,10 @@ export function toState(raw) {
   if (track) state.positionMs = raw.progress_ms ?? 0
   // What the track plays from (a playlist, album or artist), for the panel's "Playing from".
   if (raw.context?.uri) state.context = { type: raw.context.type, uri: raw.context.uri }
+  // What the current playback forbids (an ad can't be skipped, a context can't be shuffled), as
+  // Spotify names them: skipping_next, skipping_prev, seeking, pausing, resuming, toggling_shuffle…
+  const disallows = Object.keys(raw.actions?.disallows ?? {}).filter((key) => raw.actions.disallows[key])
+  if (disallows.length) state.disallows = disallows
   if (raw.device) {
     state.device = {
       id: raw.device.id,
@@ -144,7 +154,14 @@ export function createWebApiBackend({ client, auth, fetchImpl }) {
     async command(name, value) {
       if (PLAIN[name]) {
         const [method, path] = PLAIN[name]
-        return onDevice(() => client.request(method, path))
+        try {
+          return await onDevice(() => client.request(method, path))
+        } catch (error) {
+          // Pausing what is already paused (or playing what plays) is "Restriction violated". The
+          // panel's state can be seconds old, so that is what it asked for: it's done.
+          if (error?.kind === 'restricted' && ALREADY[name] && ALREADY[name](await read().catch(() => null))) return true
+          throw error
+        }
       }
       const run = commands[name]
       if (!run) throw invalid(`Unknown Spotify command: ${name}`)

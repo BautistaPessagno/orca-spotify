@@ -28,10 +28,20 @@ let opening = { opened: true, state: { status: 'stopped', track: null, backend: 
 const handlers = {
   'app.open': async () => (seen.push(['app.open']), opening),
   'player.state': async () => playing,
-  'player.command': async (input) => (seen.push(['player.command', input]), { ...playing, status: input.cmd === 'pause' ? 'paused' : 'playing' }),
+  'player.command': async (input) => {
+    seen.push(['player.command', input])
+    // Spotify refuses a skip during an ad: the player state comes back with the reason.
+    if (input.cmd === 'next') return { ...playing, refused: 'Spotify refused: Player command failed: Restriction violated' }
+    // During an ad Spotify sends no track: the refusal comes back on a state with none.
+    if (input.cmd === 'previous') return { status: 'stopped', track: null, refused: 'Spotify refused: Player command failed: Restriction violated' }
+    return { ...playing, status: input.cmd === 'pause' ? 'paused' : 'playing' }
+  },
   'library.search': async (input) => (seen.push(['library.search', input]), { tracks: { items: [{ title: 'Dreams', artist: 'Fleetwood Mac', uri: 'spotify:track:dreams' }], total: 1, offset: 0 } }),
   'player.queue': async () => {
     throw new SpotifyError('unsupported', 'This needs the Spotify Web API. Switch to it in the panel.')
+  },
+  'player.enqueue': async () => {
+    throw new SpotifyError('restricted', 'Spotify refused: Player command failed: Restriction violated')
   },
   'auth.disconnect': async () => ({ ok: true })
 }
@@ -106,6 +116,12 @@ test('a handler error comes back with its kind and the panel sentence', async ()
   assert.deepEqual(reply.body.error, { code: 'unsupported', message: 'This needs the Spotify Web API. Switch to it in the panel.' })
 })
 
+test('an action Spotify refused comes back as refused, like a refused command', async () => {
+  const reply = await call('/v1/request', { headers: authed, body: { name: 'player.enqueue', input: { uri: 'spotify:track:t1' } } })
+  assert.equal(reply.status, 409)
+  assert.deepEqual(reply.body.error, { code: 'refused', message: 'Spotify refused: Player command failed: Restriction violated' })
+})
+
 test('health lists the requests', async () => {
   const reply = await call('/v1/health', { method: 'GET', headers: authed })
   assert.equal(reply.body.version, '9.9.9')
@@ -175,6 +191,15 @@ test('cli: --json prints the raw answer', async () => {
 test('cli: a refusal exits 1 with the sentence; bad usage exits 2', async () => {
   await assert.rejects(cli('queue'), (error) => error.code === 1 && /needs the Spotify Web API/.test(error.stderr))
   await assert.rejects(cli('volume', '400'), (error) => error.code === 2)
+})
+
+test('cli: an action Spotify refused exits 1 with its reason', async () => {
+  await assert.rejects(cli('next'), (error) => error.code === 1 && /Restriction violated/.test(error.stderr))
+  await assert.rejects(cli('previous'), (error) => error.code === 1 && /Restriction violated/.test(error.stderr))
+  await assert.rejects(cli('next', '--json'), (error) => {
+    const body = JSON.parse(error.stdout)
+    return error.code === 1 && body.error.code === 'refused' && /Restriction violated/.test(body.error.message)
+  })
 })
 
 test('cli: no bridge file exits 3 and says how to fix it', async () => {

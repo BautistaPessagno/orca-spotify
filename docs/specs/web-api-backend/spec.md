@@ -133,7 +133,9 @@ Normalized state, a superset of today's:
   track: { title, artist, artists?, album, uri, url?, durationMs, artworkUrl } | null,
   positionMs,
   device?: { id, name, type, supportsVolume },
-  stale?, retryAfterMs?, authExpiresSoon?
+  stale?, retryAfterMs?, authExpiresSoon?,
+  disallows?: string[],   // Web API: what the playback forbids now, e.g. 'skipping_next', 'seeking'
+  refused?: string        // in a command's reply: why Spotify refused that one action
 }
 ```
 

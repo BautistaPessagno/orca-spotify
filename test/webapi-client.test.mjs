@@ -96,7 +96,7 @@ test('403 names Premium and the user list; 404 without a device is no-device', a
 
 test('a refused action reports Spotify\'s reason', async () => {
   const { client } = setup([reply(403, { error: { status: 403, message: 'Player command failed: Restriction violated', reason: 'UNKNOWN' } })])
-  await assert.rejects(client.request('POST', '/me/player/next'), { kind: 'error', message: /Restriction violated/ })
+  await assert.rejects(client.request('POST', '/me/player/next'), { kind: 'restricted', message: /Restriction violated/ })
 })
 
 test('network failures and other statuses become explanations', async () => {
