@@ -398,20 +398,36 @@
       .agents svg { width: 14px; height: 14px; flex: none; }
 
       /* ---------- Web API mode: the Spotify look ----------
-         html.web is set while the Web API backend is active (and on the setup view). The
-         desktop-app player keeps Orca's own colors. */
+         html.web is set while the Web API backend is active (and on the setup view). Its layout
+         and green are Spotify's; its surfaces and text are Orca's theme, so it follows light and
+         dark. --accent fills (black text on it reads in both themes); --accent-text is the green
+         for text and icons, darker under html.light so it reads on a light background. */
       html.web {
-        --bg: #121212;
-        --fg: #ffffff;
-        --muted: #b3b3b3;
-        --hover: #2a2a2a;
-        --on: #1ed760;
+        --bg: var(--orca-background, #121212);
+        --fg: var(--orca-foreground, #ffffff);
+        --muted: var(--orca-muted-foreground, #b3b3b3);
+        --hover: color-mix(in srgb, var(--fg) 12%, var(--bg));
+        --hover-strong: color-mix(in srgb, var(--fg) 19%, var(--bg));
+        --raised: color-mix(in srgb, var(--fg) 6%, var(--bg));
         --accent: #1ed760;
-        --track: #4d4d4d;
-        --line: #4d4d4d;
-        --raised: #1f1f1f;
+        --accent-text: #1ed760;
+        --on: var(--accent-text);
+        --track: color-mix(in srgb, var(--fg) 26%, var(--bg));
+        --line: color-mix(in srgb, var(--fg) 26%, var(--bg));
+        --edge: color-mix(in srgb, var(--fg) 45%, var(--bg));
+        --mini: color-mix(in srgb, #7a5cff 14%, var(--hover));
+        /* The search box: Spotify's white field on dark, a quiet filled field on light. */
+        --field: var(--fg);
+        --field-fg: var(--bg);
+        --field-hint: color-mix(in srgb, var(--bg) 62%, var(--fg));
       }
-      html.web body { background: #121212; }
+      html.web.light {
+        --accent-text: #0f7a37;
+        --field: var(--hover);
+        --field-fg: var(--fg);
+        --field-hint: var(--muted);
+      }
+      html.web body { background: var(--bg); }
       .web .eyebrow, .web #device-chip { display: none !important; }
       .web .player { padding: 8px 16px 12px; gap: 14px; }
       .web .backdrop.on { opacity: 0.22; }
@@ -422,7 +438,7 @@
       .web .ctl:hover { background: transparent; }
       .web .ctl svg { width: 28px; height: 28px; }
       .web .ctl.toggle svg { width: 20px; height: 20px; }
-      .web .ctl.main { width: 64px; height: 64px; background: #ffffff; color: #000000; }
+      .web .ctl.main { width: 64px; height: 64px; background: var(--fg); color: var(--bg); }
       .web .ctl.main svg { width: 26px; height: 26px; }
 
       .np-top, .np-bottom, .sheet-head, .page-title, .web-only { display: none; }
@@ -469,7 +485,7 @@
         padding: 0;
         border: 0;
         background: transparent;
-        color: var(--accent);
+        color: var(--accent-text);
         font-size: 13px;
         font-weight: 700;
         text-align: left;
@@ -483,8 +499,8 @@
         border: 0;
         border-radius: 999px;
         padding: 7px 13px;
-        background: #2a2a2a;
-        color: #ffffff;
+        background: var(--hover);
+        color: var(--fg);
         font-size: 13px;
         font-weight: 600;
       }
@@ -498,18 +514,18 @@
       .web .row .thumb { width: 48px; height: 48px; border-radius: 4px; }
       .web .row .text b { font-size: 15px; font-weight: 600; }
       .web .row .text span { font-size: 13px; }
-      .web .row.current .text b { color: var(--accent); }
+      .web .row.current .text b { color: var(--accent-text); }
       .web .row .end { font-size: 12px; }
-      .web .search-box { height: 44px; border: 0; border-radius: 6px; background: #ffffff; color: #121212; font-size: 15px; font-weight: 600; }
-      .web .search-box::placeholder { color: #535353; }
+      .web .search-box { height: 44px; border: 0; border-radius: 6px; background: var(--field); color: var(--field-fg); font-size: 15px; font-weight: 600; }
+      .web .search-box::placeholder { color: var(--field-hint); }
       .current-device { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 8px; background: var(--raised); }
-      .current-device .dot { flex: none; width: 48px; height: 48px; border-radius: 50%; background: #121212; display: grid; place-items: center; color: var(--accent); }
+      .current-device .dot { flex: none; width: 48px; height: 48px; border-radius: 50%; background: var(--bg); display: grid; place-items: center; color: var(--accent-text); }
       .current-device .dot svg { width: 26px; height: 26px; }
       .current-device small { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-      .current-device b { display: block; font-size: 17px; font-weight: 700; color: var(--accent); }
+      .current-device b { display: block; font-size: 17px; font-weight: 700; color: var(--accent-text); }
 
       /* Mini player and bottom bar, under Search and Your Library. */
-      .dock { position: fixed; left: 0; right: 0; bottom: 0; padding: 0 8px 4px; background: #121212; }
+      .dock { position: fixed; left: 0; right: 0; bottom: 0; padding: 0 8px 4px; background: var(--bg); }
       /* Room under the content for the fixed bottom bar and mini player. */
       html.docked body { padding-bottom: 124px; }
       .mini {
@@ -520,17 +536,17 @@
         height: 56px;
         padding: 0 4px 0 8px;
         border-radius: 6px;
-        background: #2c2838;
+        background: var(--mini);
         overflow: hidden;
       }
-      .mini .open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: transparent; color: #ffffff; text-align: left; }
-      .mini .art { flex: none; width: 40px; height: 40px; border-radius: 4px; background: #333333 center / contain no-repeat; }
+      .mini .open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: transparent; color: var(--fg); text-align: left; }
+      .mini .art { flex: none; width: 40px; height: 40px; border-radius: 4px; background: var(--track) center / contain no-repeat; }
       .mini .lines { display: grid; gap: 2px; min-width: 0; }
       .mini .lines b, .mini .lines span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .mini .lines b { font-size: 13px; font-weight: 700; }
-      .mini .lines span { font-size: 11.5px; font-weight: 600; color: var(--accent); }
-      .mini .bar { position: absolute; left: 8px; right: 8px; bottom: 0; height: 2px; background: rgba(255, 255, 255, 0.25); }
-      .mini .bar i { display: block; height: 2px; width: 0; background: #ffffff; }
+      .mini .lines span { font-size: 11.5px; font-weight: 600; color: var(--accent-text); }
+      .mini .bar { position: absolute; left: 8px; right: 8px; bottom: 0; height: 2px; background: color-mix(in srgb, var(--fg) 25%, transparent); }
+      .mini .bar i { display: block; height: 2px; width: 0; background: var(--fg); }
       .bottom-nav { display: flex; justify-content: space-around; padding-top: 6px; }
       .bottom-nav button {
         min-width: 88px;
@@ -546,7 +562,7 @@
         font-size: 11px;
         font-weight: 600;
       }
-      .bottom-nav button[aria-current='page'] { color: #ffffff; }
+      .bottom-nav button[aria-current='page'] { color: var(--fg); }
       .bottom-nav svg { width: 24px; height: 24px; }
 
       /* Home, Library and pages */
@@ -563,17 +579,17 @@
         padding: 0 8px 0 0;
         border: 0;
         border-radius: 4px;
-        background: #2a2a2a;
-        color: #ffffff;
+        background: var(--hover);
+        color: var(--fg);
         overflow: hidden;
         text-align: left;
         font-size: 12px;
         font-weight: 700;
       }
-      .quick-tile:hover { background: #3a3a3a; }
+      .quick-tile:hover { background: var(--hover-strong); }
       .quick-tile .thumb { width: 48px; height: 48px; border-radius: 0; }
       .quick-tile b { min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 700; }
-      .quick-tile.current b { color: var(--accent); }
+      .quick-tile.current b { color: var(--accent-text); }
       .shelf { display: flex; gap: 14px; overflow-x: auto; margin: 0 -16px; padding: 0 16px 4px; scrollbar-width: none; }
       .shelf::-webkit-scrollbar { display: none; }
       .card {
@@ -584,7 +600,7 @@
         padding: 0;
         border: 0;
         background: transparent;
-        color: #ffffff;
+        color: var(--fg);
         text-align: left;
       }
       .card .thumb { width: 124px; height: 124px; border-radius: 6px; }
@@ -603,16 +619,16 @@
         padding: 16px;
         border: 0;
         border-radius: 8px;
-        background: #1f1f1f;
-        color: #ffffff;
+        background: var(--raised);
+        color: var(--fg);
         text-align: left;
       }
-      .top-result:hover { background: #2a2a2a; }
+      .top-result:hover { background: var(--hover); }
       .top-result .thumb { width: 84px; height: 84px; border-radius: 4px; }
       .top-result.artist .thumb { border-radius: 50%; background-size: cover; }
       .top-result b { font-size: 22px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 56px; }
       .top-result span { font-size: 13px; color: var(--muted); }
-      .top-result .pill { justify-self: start; padding: 3px 9px; border-radius: 999px; background: #121212; color: #ffffff; font-size: 12px; font-weight: 700; }
+      .top-result .pill { justify-self: start; padding: 3px 9px; border-radius: 999px; background: var(--bg); color: var(--fg); font-size: 12px; font-weight: 700; }
       .play-big {
         flex: none;
         width: 52px;
@@ -637,7 +653,7 @@
       .detail-actions .spacer { flex: 1; }
       .heart-btn { flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); }
       .heart-btn svg { width: 22px; height: 22px; }
-      .heart-btn[aria-pressed='true'] { color: var(--accent); }
+      .heart-btn[aria-pressed='true'] { color: var(--accent-text); }
       .web .row .thumb.round { border-radius: 50%; background-size: cover; }
       .row-num { flex: none; width: 20px; text-align: right; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
       .clear-recent { justify-self: center; }
@@ -649,15 +665,15 @@
         padding: 0 10px;
         border: 0;
         border-radius: 6px;
-        background: #2a2a2a;
-        color: #ffffff;
+        background: var(--hover);
+        color: var(--fg);
         font: inherit;
         font-size: 13px;
         outline: none;
         user-select: text;
       }
-      .library-tools input::placeholder { color: #b3b3b3; }
-      .library-tools input:focus { box-shadow: 0 0 0 2px #ffffff; }
+      .library-tools input::placeholder { color: var(--muted); }
+      .library-tools input:focus { box-shadow: 0 0 0 2px var(--fg); }
       .sort-btn {
         flex: none;
         height: 36px;
@@ -667,26 +683,27 @@
         padding: 0 6px;
         border: 0;
         background: transparent;
-        color: #ffffff;
+        color: var(--fg);
         font-size: 13px;
         font-weight: 600;
       }
       .sort-btn svg { width: 14px; height: 14px; }
-      .sort-btn:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+      .sort-btn:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 
       .web .setup { padding: 24px 20px 12px; }
       .web .setup h2 { font-size: 24px; font-weight: 800; }
-      .web .steps li::before { background: #2a2a2a; color: #ffffff; }
-      .web .field input { background: #242424; border-color: #7c7c7c; }
+      .web .steps li::before { background: var(--hover); color: var(--fg); }
+      .web .field input { background: var(--raised); border-color: var(--edge); }
       .web #connect { width: 100%; height: 48px; margin-top: 4px; background: var(--accent); color: #000000; font-size: 15px; font-weight: 800; }
-      .web .btn { background: #ffffff; color: #000000; }
-      .web .btn.secondary { background: transparent; color: #ffffff; box-shadow: inset 0 0 0 1px #7c7c7c; }
-      .web .btn.secondary:hover { background: #2a2a2a; }
+      .web .btn { background: var(--fg); color: var(--bg); }
+      .web .btn.secondary { background: transparent; color: var(--fg); box-shadow: inset 0 0 0 1px var(--edge); }
+      .web .btn.secondary:hover { background: var(--hover); }
       .web .footer { padding: 4px 16px 12px; }
 
       /* ---------- the Spotify / Apple Music switch ----------
          A two-way segmented control on its own line at the top of the footer. It takes each look's
-         colors: Orca's for the desktop app, Spotify's green under html.web, Apple's below. */
+         colors: Orca's for the desktop app, Spotify's green under html.web, Apple's below. The green
+         segment keeps black text, which reads on it in light and dark. */
       .switch-row { width: 100%; display: flex; justify-content: center; padding-bottom: 2px; }
       .service-switch { display: inline-flex; gap: 2px; padding: 2px; border-radius: 999px; background: var(--hover); }
       .service-switch button {
@@ -702,8 +719,8 @@
       .service-switch button[aria-checked='true'] { background: var(--fg); color: var(--bg); cursor: default; }
       .service-switch button:disabled { opacity: 0.45; cursor: default; }
       .service-switch button:focus-visible { outline: 2px solid var(--orca-ring, var(--fg)); outline-offset: 1px; }
-      .web .service-switch { background: #2a2a2a; }
-      .web .service-switch button { color: #ffffff; }
+      .web .service-switch { background: var(--hover); }
+      .web .service-switch button { color: var(--fg); }
       .web .service-switch button[aria-checked='true'] { background: var(--accent); color: #000000; }
 
       /* ---------- Apple Music: the Music app's look ----------
@@ -1074,7 +1091,7 @@
           <span class="art" id="mini-art"></span>
           <span class="lines"><b id="mini-title"></b><span id="mini-device"></span></span>
         </button>
-        <button type="button" class="nav-btn" id="mini-devices" aria-label="Devices" title="Devices" style="color: var(--accent)"><svg><use href="#i-device" /></svg></button>
+        <button type="button" class="nav-btn" id="mini-devices" aria-label="Devices" title="Devices" style="color: var(--accent-text)"><svg><use href="#i-device" /></svg></button>
         <button type="button" class="nav-btn" id="mini-play" aria-label="Play"><svg><use href="#i-play" id="mini-play-icon" /></svg></button>
         <div class="bar" aria-hidden="true"><i id="mini-bar"></i></div>
       </div>
