@@ -34,7 +34,8 @@ $NP like                           # save the current song (unlike to remove)
 $NP search "miles davis" --type album,artist
 $NP queue                          # what plays next
 $NP queue spotify:track:…          # add a track after the current one
-$NP devices                        # then: $NP device "Living Room"
+$NP devices                        # list the Spotify Connect devices
+$NP device "Living Room"           # move playback there; it starts playing even if it was paused
 ```
 
 Add `--json` for the plugin's raw answer when you need fields or URIs to act on.
@@ -67,4 +68,5 @@ The CLI prints the reason and exits non-zero. Tell the user the sentence it prin
 
 `~/.orca-now-playing/bridge.json` has `url` and `token`. POST `{url}/v1/request` with
 `Authorization: Bearer {token}`, `Content-Type: application/json` and
-`{"name": "player.state"}`; `GET {url}/v1/health` lists every request name.
+`{"name": "player.state"}`; `GET {url}/v1/health`, with the same `Authorization` header, lists every
+request name.
